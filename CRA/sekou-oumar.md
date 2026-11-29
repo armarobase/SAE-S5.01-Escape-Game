@@ -259,3 +259,45 @@ Rôles : backend/API, sécurité, IoT, documentation, agile
 
 ### Temps passé
 - Total : 3h
+
+---
+
+## Semaine du 23/11/2026 au 29/11/2026
+
+### Bilan des objectifs de la semaine précédente
+- Parties de test avec des personnes extérieures à l'équipe : remplacées par la démonstration de l'Acte 1 à la professeure
+- Procédure de remise à zéro du matériel entre deux parties : déjà décrite dans docs/demo-prototype.md, à mettre à jour avec la nouvelle énigme des notifications
+- Poste de l'Acte 2 avec Bassirou : fait (programme du capteur de présence relu et fusionné, PR #24)
+- Préparation des actes 3 et 4 pour la Beta : en cours (contrat MQTT de l'Acte 4 rédigé)
+
+### Réalisé cette semaine
+- Démonstration de l'Acte 1 à la professeure le vendredi 27/11 (jalon Prototype) : boucle de jeu complète sur le vrai poste (badge, boutons et LED, slider, capteur de lumière, jauge, passage à l'acte suivant)
+- Contrat MQTT v1.2 (PR #23) : Acte 4 (saisie du code au joystick, messages de l'afficheur LCD sans accents, réponse du serveur à chaque code), précisions sur l'Acte 3 et les postes en Ethernet, points à valider séparés entre valeurs déjà implémentées et décisions encore ouvertes, historique des versions
+- Relecture et fusion des pull requests de Bassirou : programme du poste de l'Acte 2 (PR #24) et nouveau câblage des LED de l'Acte 1 (PR #25)
+- Analyse de la durée des énigmes : les actes 1 et 2 se résolvent en quelques minutes, trop vite pour une partie de 40 minutes. Proposition d'une partie de 25 minutes et d'un Acte 1 plus riche
+- Nouvelle énigme « Notifications push » pour l'Acte 1 (PR #26) :
+  - des notifications arrivent à l'écran toutes les 4 secondes et s'empilent dans une file
+  - les joueurs les trient avec deux boutons du poste : garder (utile) ou supprimer (inutile)
+  - un bon tri calme le monstre, un mauvais tri compte comme une erreur, et la file en attente le fait grossir
+  - retour sur le poste : éclat de la LED du bouton pressé, LED témoin allumée tant que des notifications attendent
+  - aucun changement dans le programme de la carte ni dans le câblage : seul le sens des boutons change côté serveur
+- Partie ramenée à 25 minutes, montée de la jauge par inactivité réduite pendant l'Acte 1
+- Mise à jour du contrat MQTT (v1.3) et proposition d'un nouveau message pour l'écran de jeu (file des notifications), à valider par Adam
+- Simulateur mis à jour pour jouer la nouvelle énigme ; 105 tests automatisés
+
+
+
+### Difficultés rencontrées
+- La durée réelle des énigmes était bien plus courte que prévu : il a fallu revoir la durée de la partie et la mécanique de l'Acte 1
+- La nouvelle énigme des notifications dépend de l'écran de jeu : les joueurs doivent lire les notifications pour les trier, l'affichage est donc à faire avec Adam
+- Plusieurs documents (GDD, déroulé de la démo, guide de test du matériel) décrivent encore une partie de 40 minutes et l'ancienne énigme des notifications
+
+### Objectifs pour la semaine prochaine
+- Faire valider par Yassine et Ali la nouvelle énigme (liste des notifications, réponses, durée de 25 minutes) et par Adam le message de l'écran
+- Tester la nouvelle énigme sur le vrai poste (étiquettes « garder » et « supprimer » sur les boutons)
+- Mettre à jour la documentation (GDD, déroulé de la démo, guide de test du matériel)
+- Coder la logique de l'Acte 4 une fois les décisions prises (longueur du code, nombre d'essais, message du LCD)
+- Gérer le statut « abandonnée » des parties interrompues avec Ali
+
+### Temps passé
+- 10h
