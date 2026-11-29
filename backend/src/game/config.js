@@ -2,9 +2,10 @@
 // Elles sont provisoires : à valider avec l'équipe (docs/mqtt.md section 9, docs/GDD.md).
 
 module.exports = {
-  // Durée d'une partie : 40 min (GDD). Attention, la base met 1800 s (30 min) par défaut :
+  // Durée d'une partie : 25 min (proposition du 27/11, à valider avec Yassine et Ali ; le GDD
+  // prévoyait 40 min). Attention, la base met 1800 s (30 min) par défaut :
   // cette valeur doit être passée explicitement à la création de la session.
-  DUREE_PARTIE_S: 40 * 60,
+  DUREE_PARTIE_S: 25 * 60,
 
   // Dernier acte jouable : sa résolution donne la victoire.
   // 3 tant que l'Acte 4 n'existe pas (Acte 1 + Acte 2 + Acte 3) ; passera à 4 avec lui.
@@ -43,6 +44,35 @@ module.exports = {
     // Code de 4 chiffres pour 3 actes : par exemple "4" / "27" / "1".
     FRAGMENT: '4',
     ORDRE_FRAGMENT: 1,
+
+    // --- Énigme "Notifications push" : trier les notifications qui arrivent à l'écran ---
+    // Valeurs provisoires (proposition du 27/11), à valider avec Yassine et Ali.
+    // Rôle des boutons pendant le tri (le 3e bouton n'a pas de rôle dans cette énigme)
+    BOUTON_GARDER: 1,
+    BOUTON_SUPPRIMER: 2,
+    // Une nouvelle notification arrive toutes les N secondes, tant qu'il en reste à envoyer
+    INTERVALLE_NOTIFICATION_S: 4,
+    // Notifications déjà en attente quand l'énigme commence (au badge)
+    NOTIFICATIONS_AU_DEPART: 2,
+    // Toutes les N secondes, chaque notification en attente fait grossir le monstre de ce nombre de points
+    POIDS_NOTIFICATION_EN_ATTENTE: 0.5,
+    // Pendant l'Acte 1, la montée par inactivité est réduite (les notifications font déjà pression)
+    FACTEUR_INACTIVITE: 0.25,
+    // Notifications à trier, dans leur ordre d'arrivée. utile : true = à garder, false = à supprimer.
+    // Seuls les identifiants sont ici : les textes affichés sont écrits dans le frontend (Adam),
+    // comme pour les documents narratifs. Liste et réponses à valider avec Yassine et Ali.
+    NOTIFICATIONS: [
+      { id: 'promo_soldes', utile: false },
+      { id: 'alerte_securite_serveur', utile: true },
+      { id: 'reseau_social_like', utile: false },
+      { id: 'jeu_mobile_bonus', utile: false },
+      { id: 'messagerie_equipe_panne', utile: true },
+      { id: 'newsletter_inconnue', utile: false },
+      { id: 'video_suggeree', utile: false },
+      { id: 'alerte_temperature_salle', utile: true },
+      { id: 'reseau_social_story', utile: false },
+      { id: 'demande_validation_responsable', utile: true },
+    ],
   },
 
   acte2: {

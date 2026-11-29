@@ -1,6 +1,6 @@
 # Contrat MQTT
 
-**Statut** : version 1.2 en relecture (compléments de l'Acte 4). Les versions 1.0 et 1.1 sont validées par l'équipe.
+**Statut** : version 1.3 en relecture (nouvelle énigme des notifications de l'Acte 1). Les versions 1.0 à 1.2 sont validées par l'équipe.
 **Rédaction** : Sékou-Oumar Diallo ; Acte 3 : Ali Ben Akremi
 
 Ce document définit tous les messages échangés entre les postes physiques (ou le simulateur) et le backend. Il fait référence : toute modification doit être répercutée dans le code des cartes (`iot/`), le simulateur (`simulator/`) et le backend (`backend/`), puis notée dans l'historique en bas de page.
@@ -52,7 +52,7 @@ Le champ `timestamp` (millisecondes depuis 1970) est **facultatif**. Les cartes 
 Précisions :
 
 - **Slider et lumière** : valeur ramenée sur 0 à 100 par la carte. En plus du seuil de 5, une carte n'envoie pas plus de 5 messages par seconde pour un même capteur.
-- **Bouton** : la carte signale l'appui, c'est le backend qui bascule l'état (coupé ou actif) et renvoie l'ordre à la LED.
+- **Bouton** : la carte signale seulement l'appui ; c'est le backend qui lui donne un sens. Pendant l'énigme « Notifications push », les joueurs trient les notifications affichées à l'écran : bouton 1 = **garder** (notification utile), bouton 2 = **supprimer** (inutile), bouton 3 sans rôle (`BOUTON_GARDER` et `BOUTON_SUPPRIMER` dans `backend/src/game/config.js`). Rien ne change dans le programme de la carte, il suffit d'étiqueter les boutons.
 - **Présence (PIR)** : la carte envoie l'état brut du capteur. Le délai avant de considérer la salle vide est appliqué par le backend (réglable, `DELAI_ABSENCE_S` dans `backend/src/game/config.js`). Le backend ne compte l'absence qu'après avoir reçu au moins un `true` pendant l'Acte 2 : la carte doit donc bien publier `true` quand quelqu'un est détecté, et ne rien envoyer tant que l'état ne change pas.
 - **Ports de l'Acte 3** : au démarrage, la carte publie l'état de tous ses ports. Le backend ne peut les lire qu'une fois l'Acte 3 commencé (les messages des autres actes sont ignorés) : il suppose donc tous les câbles **branchés** au début de l'acte, et la carte ne republie pas un port qui n'a pas changé. Un message qui ne change pas l'état d'un port (redélivrance, état initial) est sans effet. Ports à garder ou à débrancher : `PORTS_ACTIFS` dans `backend/src/game/config.js`.
 - **Poste de l'Acte 3** : Arduino Mega + Ethernet Shield, relié en filaire. Il suit les mêmes règles de connexion que les autres postes (identifiant `poste-acte3`, statut et Last Will, section 5).
@@ -74,6 +74,12 @@ Précisions :
 ```json
 { "valeur": { "statut": "en_cours", "acte": 2 } }
 ```
+
+LED de l'Acte 1, pendant le tri des notifications (mêmes messages `"on"` / `"off"`, rien à changer dans la carte) :
+
+- LED 1 et 2 (boutons garder et supprimer) : allumées tant que le tri est en cours, éteintes avant le badge et une fois toutes les notifications triées. Après chaque appui, le backend envoie `"off"` puis, 250 ms plus tard, `"on"` : un bref éclat qui confirme l'appui.
+- LED 3 (témoin) : allumée tant que des notifications attendent d'être triées.
+- **Proposition, à valider avec Bassirou** : faire clignoter la LED témoin d'autant plus vite que le monstre grossit, en lisant le niveau déjà publié sur `datamonstre/acte1/bargraph` (0 à 10). Ce comportement serait géré par la carte (le backend enverrait sinon trop de messages), plafonné à 3 clignotements par seconde. Aucun nouveau topic n'est nécessaire.
 
 LED des ports (Acte 3) : `"vert"` tant que le câble est branché, `"rouge"` dès qu'il est débranché, `"eteint"` hors jeu. La couleur ne dit pas si le choix est bon : débrancher un port encore actif donne aussi une LED rouge, et fait monter la jauge. Chaque port a deux LED physiques (une verte, une rouge) mais un seul topic : c'est la carte qui allume la bonne LED selon la valeur reçue (`"eteint"` éteint les deux).
 
@@ -170,4 +176,5 @@ Elles fonctionnent dans le code actuel. Les changer ne demande que de modifier l
 | 0.1 | 17/10/2026 | Première proposition |
 | 1.0 | 25/10/2026 | Version validée par l'équipe (actes 1 et 2) |
 | 1.1 | 15/11/2026 | Compléments de l'Acte 3 par Ali : état de départ des ports, LED des ports, `PORTS_ACTIFS` |
-| 1.2 | 26/11/2026 | Compléments de l'Acte 4 : saisie du code au joystick, messages du LCD (sans accents, réponse à chaque code), postes en Ethernet, points à valider séparés entre valeurs implémentées et décisions ouvertes. En relecture |
+| 1.2 | 26/11/2026 | Compléments de l'Acte 4 : saisie du code au joystick, messages du LCD (sans accents, réponse à chaque code), postes en Ethernet, points à valider séparés entre valeurs implémentées et décisions ouvertes |
+| 1.3 | 27/11/2026 | Acte 1 : nouvelle énigme « Notifications push » (tri des notifications de l'écran avec les boutons 1 et 2, éclat des LED, LED témoin) ; proposition de clignotement du témoin selon le bargraph. En relecture |

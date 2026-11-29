@@ -17,7 +17,10 @@ const ACTES = { 1: acte1, 2: acte2, 3: acte3 };
 // Effets renvoyés par la session :
 //   { type: 'etat_jeu', statut, acte }        statut ou acte courant modifié (topic datamonstre/jeu/etat)
 //   { type: 'jauge', valeur, cause }          nouvelle valeur exacte de la jauge ; cause : 'depart',
-//                                             'inactivite' (chaque seconde), 'action' (joueurs) ou 'erreur'
+//                                             'inactivite' (chaque seconde), 'pollution' (notifications
+//                                             en attente, Acte 1), 'action' (joueurs) ou 'erreur'
+//   { type: 'notifications', acte, file, triees, total }   file de notifications de l'Acte 1 (écran)
+//   { type: 'eclat', acte, numero }           bref éclat d'une LED (retour au joueur après un appui)
 //   { type: 'erreur', acte, raison }          erreur des joueurs (jauge en hausse), à compter et journaliser
 //   { type: 'led', acte, numero, valeur }     LED d'un poste à allumer ou éteindre
 //   { type: 'enigme', acte, code, etat }      une énigme change d'état
@@ -53,8 +56,11 @@ function tick(partie) {
   partie.tempsRestantS -= 1;
   partie.secondesSansAction += 1;
 
+  // Un acte peut réduire la montée par inactivité (FACTEUR_INACTIVITE dans config.js, 1 par défaut)
+  const reglagesActe = config[`acte${partie.acteCourant}`] || {};
+  const facteur = reglagesActe.FACTEUR_INACTIVITE ?? 1;
   const avant = partie.jauge;
-  partie.jauge = jauge.appliquerSeconde(partie.jauge, partie.secondesSansAction);
+  partie.jauge = jauge.appliquerSeconde(partie.jauge, partie.secondesSansAction, facteur);
   if (partie.jauge !== avant) {
     effets.push({ type: 'jauge', valeur: partie.jauge, cause: 'inactivite' });
   }
@@ -122,6 +128,10 @@ function appliquerEffetsActe(partie, numero, effetsActe, effets) {
       partie.jauge = jauge.appliquerErreur(partie.jauge);
       effets.push({ type: 'jauge', valeur: partie.jauge, cause: 'erreur' });
       effets.push({ type: 'erreur', acte: numero, raison: effet.raison });
+    } else if (effet.type === 'pollution') {
+      // Notifications en attente : le monstre grossit, sans compter comme une erreur des joueurs
+      partie.jauge = jauge.borner(partie.jauge + effet.points);
+      effets.push({ type: 'jauge', valeur: partie.jauge, cause: 'pollution' });
     } else if (effet.type === 'acte_resolu') {
       if (effet.fragment !== undefined) {
         const fragment = { acte: numero, valeur: effet.fragment, ordre: effet.ordre };
@@ -132,7 +142,7 @@ function appliquerEffetsActe(partie, numero, effetsActe, effets) {
     } else if (effet.type === 'ignore') {
       effets.push(effet);
     } else {
-      // led, enigme : on précise de quel acte vient l'effet
+      // led, eclat, enigme, notifications : on précise de quel acte vient l'effet
       effets.push({ ...effet, acte: numero });
     }
   }

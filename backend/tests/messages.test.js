@@ -21,7 +21,17 @@ test('instantané sans partie : session null, rien de débloqué', () => {
   const etat = messages.construireEtat({ session: null, postes: { acte1: 'online' }, maintenantMs: 1000 });
   assert.deepEqual(etat, {
     type: 'etat', serveurMs: 1000, session: null, enigmes: [], narratifs: [], postes: { acte1: 'online' },
+    notifications: null,
   });
+});
+
+test('notifications de l\'Acte 1 : message dédié et file reprise dans l\'instantané', () => {
+  const effet = { type: 'notifications', acte: 1, file: ['promo_soldes', 'video_suggeree'], triees: 3, total: 10 };
+  const message = messages.messageNotifications(effet);
+  assert.deepEqual(message, { type: 'notifications', file: ['promo_soldes', 'video_suggeree'], triees: 3, total: 10 });
+
+  const etat = messages.construireEtat({ session: null, notifications: message, maintenantMs: 0 });
+  assert.deepEqual(etat.notifications, { file: ['promo_soldes', 'video_suggeree'], triees: 3, total: 10 });
 });
 
 test('instantané : colonnes de la base renommées comme dans le contrat', () => {

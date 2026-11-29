@@ -6,17 +6,21 @@
 
 // Valeurs encore à valider avec l'équipe (docs/mqtt.md, section 9)
 const BADGE_TEST = '04A1B2C3';
-const NB_BOUTONS = 3;
+
+// Liste des notifications et rôle des boutons : lus dans la configuration du backend, pour que
+// le simulateur trie toujours correctement même si l'équipe change la liste
+const { acte1: reglagesActe1 } = require('../../backend/src/game/config');
 
 // Acte 1 : alerte surcharge (tutoriel)
 const acte1 = [
   { libelle: 'Scan du badge RFID', topic: 'datamonstre/acte1/badge', valeur: BADGE_TEST, qos: 1 },
 ];
 
-// Un appui sur chaque bouton pour couper les notifications
-for (let numero = 1; numero <= NB_BOUTONS; numero++) {
+// Tri des notifications, dans leur ordre d'arrivée : garder les utiles, supprimer les autres
+for (const notification of reglagesActe1.NOTIFICATIONS) {
+  const numero = notification.utile ? reglagesActe1.BOUTON_GARDER : reglagesActe1.BOUTON_SUPPRIMER;
   acte1.push({
-    libelle: `Appui bouton ${numero}`,
+    libelle: `${notification.utile ? 'Garder' : 'Supprimer'} la notification ${notification.id}`,
     topic: `datamonstre/acte1/bouton/${numero}`,
     valeur: 'appui',
     qos: 1,

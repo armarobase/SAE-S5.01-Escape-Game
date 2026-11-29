@@ -11,7 +11,8 @@ const configJeu = require('../game/config');
 //   postes    : { acte1: 'online', ... } (seuls les postes déjà connus)
 //   jauge     : valeur exacte en mémoire (la base n'est mise à jour que sur les événements)
 //   maintenantMs : heure du serveur, pour que l'écran corrige l'écart avec son horloge
-function construireEtat({ session, enigmes = [], fragments = [], postes = {}, jauge, maintenantMs }) {
+//   notifications : dernière file de notifications de l'Acte 1 (message "notifications"), ou null
+function construireEtat({ session, enigmes = [], fragments = [], postes = {}, jauge, notifications = null, maintenantMs }) {
   return {
     type: 'etat',
     serveurMs: maintenantMs,
@@ -19,7 +20,16 @@ function construireEtat({ session, enigmes = [], fragments = [], postes = {}, ja
     enigmes: enigmes.map((e) => ({ code: e.code, acte: e.acte, nom: e.nom, etat: e.etat })),
     narratifs: session ? documentsDebloques(enigmes, fragments) : [],
     postes: { ...postes },
+    notifications: notifications
+      ? { file: notifications.file, triees: notifications.triees, total: notifications.total }
+      : null,
   };
+}
+
+// File de notifications de l'Acte 1 (proposition de contrat, à valider avec Adam) :
+// identifiants en attente, la première est celle à trier ; nombre déjà triées sur le total
+function messageNotifications({ file, triees, total }) {
+  return { type: 'notifications', file: [...file], triees, total };
 }
 
 // Noms de colonnes de la base -> noms du contrat
@@ -95,5 +105,6 @@ module.exports = {
   messagesNouveauxDocuments,
   messageJauge,
   messagePoste,
+  messageNotifications,
   demandeEtatComplet,
 };

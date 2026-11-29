@@ -16,28 +16,28 @@ function envoyer(partie, messages) {
   return messages.flatMap(([topic, valeur]) => session.traiterMessage(partie, topic, valeur));
 }
 
-// Scénario complet de l'Acte 1 (le même que le simulateur)
+// Scénario complet de l'Acte 1 (le même que le simulateur) : badge, tri correct de toutes les
+// notifications dans leur ordre d'arrivée, slider baissé, capteur de lumière couvert
+const { BOUTON_GARDER, BOUTON_SUPPRIMER, NOTIFICATIONS, FACTEUR_INACTIVITE } = config.acte1;
 const SCENARIO_ACTE1 = [
   ['datamonstre/acte1/badge', BADGE],
-  ['datamonstre/acte1/bouton/1', 'appui'],
-  ['datamonstre/acte1/bouton/2', 'appui'],
-  ['datamonstre/acte1/bouton/3', 'appui'],
+  ...NOTIFICATIONS.map((n) => [`datamonstre/acte1/bouton/${n.utile ? BOUTON_GARDER : BOUTON_SUPPRIMER}`, 'appui']),
   ['datamonstre/acte1/slider', 0],
   ['datamonstre/acte1/lumiere', 5],
 ];
 
-test('une nouvelle partie démarre sur l\'Acte 1, jauge de départ, 40 minutes', () => {
+test('une nouvelle partie démarre sur l\'Acte 1, jauge de départ, durée de la partie', () => {
   const { partie, effets } = session.demarrerPartie();
   assert.equal(partie.statut, 'en_cours');
   assert.equal(partie.acteCourant, 1);
   assert.equal(partie.jauge, DEPART);
-  assert.equal(partie.tempsRestantS, 2400);
+  assert.equal(partie.tempsRestantS, config.DUREE_PARTIE_S);
 
   assert.deepEqual(deType(effets, 'etat_jeu'), [{ type: 'etat_jeu', statut: 'en_cours', acte: 1 }]);
   assert.deepEqual(deType(effets, 'jauge'), [{ type: 'jauge', valeur: DEPART, cause: 'depart' }]);
-  // Les 3 LED de l'Acte 1 sont allumées au départ
+  // Les 3 LED de l'Acte 1 sont éteintes au départ : rien à trier avant le badge
   assert.equal(deType(effets, 'led').length, 3);
-  assert.ok(deType(effets, 'led').every((e) => e.acte === 1 && e.valeur === 'on'));
+  assert.ok(deType(effets, 'led').every((e) => e.acte === 1 && e.valeur === 'off'));
 });
 
 test('chaque tick décompte le temps ; la jauge ne monte qu\'après le délai d\'inactivité', () => {
@@ -45,11 +45,14 @@ test('chaque tick décompte le temps ; la jauge ne monte qu\'après le délai d\
   for (let s = 0; s < DELAI_INACTIVITE_S; s++) {
     assert.deepEqual(session.tick(partie), []);
   }
-  assert.equal(partie.tempsRestantS, 2400 - DELAI_INACTIVITE_S);
+  assert.equal(partie.tempsRestantS, config.DUREE_PARTIE_S - DELAI_INACTIVITE_S);
   assert.equal(partie.jauge, DEPART);
 
+  // Pendant l'Acte 1, la montée est réduite (FACTEUR_INACTIVITE)
   const effets = session.tick(partie);
-  assert.deepEqual(effets, [{ type: 'jauge', valeur: DEPART + MONTEE_INACTIVITE_PAR_S, cause: 'inactivite' }]);
+  assert.deepEqual(effets, [
+    { type: 'jauge', valeur: DEPART + MONTEE_INACTIVITE_PAR_S * FACTEUR_INACTIVITE, cause: 'inactivite' },
+  ]);
 });
 
 test('une action fait baisser la jauge et remet l\'inactivité à zéro', () => {
@@ -67,8 +70,31 @@ test('une action fait baisser la jauge et remet l\'inactivité à zéro', () => 
 test('les effets de l\'acte sont transmis en précisant l\'acte', () => {
   const { partie } = session.demarrerPartie();
   envoyer(partie, [['datamonstre/acte1/badge', BADGE]]);
-  const effets = session.traiterMessage(partie, 'datamonstre/acte1/bouton/2', 'appui');
-  assert.deepEqual(deType(effets, 'led'), [{ type: 'led', acte: 1, numero: 2, valeur: 'off' }]);
+  const effets = session.traiterMessage(partie, `datamonstre/acte1/bouton/${BOUTON_SUPPRIMER}`, 'appui');
+  assert.deepEqual(deType(effets, 'eclat'), [{ type: 'eclat', acte: 1, numero: BOUTON_SUPPRIMER }]);
+  assert.equal(deType(effets, 'notifications')[0].acte, 1);
+});
+
+test('Acte 1 : les notifications en attente font grossir le monstre, sans compter comme une erreur', () => {
+  const { partie } = session.demarrerPartie();
+  envoyer(partie, [['datamonstre/acte1/badge', BADGE]]);
+  const avant = partie.jauge;
+  let effets = [];
+  for (let s = 0; s < config.acte1.INTERVALLE_NOTIFICATION_S; s++) effets = effets.concat(session.tick(partie));
+  const pollution = deType(effets, 'jauge').filter((e) => e.cause === 'pollution');
+  assert.equal(pollution.length, 1);
+  assert.ok(partie.jauge > avant);
+  assert.deepEqual(deType(effets, 'erreur'), []);
+});
+
+test('Acte 1 : un mauvais tri est une erreur (jauge en hausse, erreur comptée)', () => {
+  const { partie } = session.demarrerPartie();
+  envoyer(partie, [['datamonstre/acte1/badge', BADGE]]);
+  const avant = partie.jauge;
+  // La première notification est inutile : la garder est une erreur
+  const effets = session.traiterMessage(partie, `datamonstre/acte1/bouton/${BOUTON_GARDER}`, 'appui');
+  assert.equal(deType(effets, 'erreur').length, 1);
+  assert.ok(partie.jauge > avant);
 });
 
 // Change temporairement le dernier acte jouable le temps d'un test, puis remet la valeur d'origine
@@ -94,8 +120,8 @@ test('l\'Acte 1 résolu livre son fragment et la partie passe à l\'Acte 2', ave
   assert.equal(partie.acteCourant, 2);
   assert.deepEqual(deType(effets, 'etat_jeu'), [{ type: 'etat_jeu', statut: 'en_cours', acte: 2 }]);
   assert.equal(partie.fragments.length, 1);
-  // 6 actions : badge, 3 coupures, écran, veille
-  assert.equal(partie.jauge, DEPART - 6 * BAISSE_PAR_ACTION);
+  // Actions : badge, chaque notification bien triée, écran, veille (la jauge ne descend pas sous 0)
+  assert.equal(partie.jauge, Math.max(0, DEPART - (NOTIFICATIONS.length + 3) * BAISSE_PAR_ACTION));
 }));
 
 test('à l\'Acte 2, la présence est traitée et les messages des autres actes sont ignorés', avecDernierActe(4, () => {
