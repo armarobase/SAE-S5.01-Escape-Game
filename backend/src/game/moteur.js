@@ -31,6 +31,11 @@ let sessionEcranId = null; // partie affichée : en cours, ou la dernière termi
 let derniereJaugeEcran = null; // dernière valeur entière envoyée aux écrans
 let documentsEnvoyes = new Set(); // documents narratifs déjà envoyés pendant cette partie
 const postes = {}; // { acte1: 'online', ... } : seuls les postes déjà entendus
+let fileNotifications = null; // dernière file de notifications de l'Acte 1 (pour un écran qui se connecte)
+
+// État voulu de chaque LED ({ 'acte1/2': 'on' }) : après un éclat, la LED reprend cet état
+const ledsVoulues = {};
+const DUREE_ECLAT_MS = 250;
 
 // Les effets sont traités les uns après les autres, dans l'ordre d'arrivée,
 // même si un message MQTT arrive pendant qu'une écriture en base est en cours.
@@ -68,6 +73,7 @@ function demarrer(idSession) {
   dernierNiveauBargraph = null;
   derniereJaugeEcran = null;
   documentsEnvoyes = new Set();
+  fileNotifications = null;
   const debut = session.demarrerPartie();
   partie = debut.partie;
   console.log(`[Jeu] Partie ${sessionId} démarrée`);
@@ -124,6 +130,12 @@ async function traiterLot(effets) {
 async function informerEcrans(effets) {
   if (!ecrans) return;
 
+  // File de notifications de l'Acte 1 : mémorisée (pour l'"etat" complet) et envoyée telle quelle
+  for (const effet of effets.filter((e) => e.type === 'notifications')) {
+    fileNotifications = messagesEcran.messageNotifications(effet);
+    ecrans.diffuser(fileNotifications);
+  }
+
   // Changement de structure (énigme, acte, fin...) : nouveaux documents, puis un seul "etat" complet
   if (messagesEcran.demandeEtatComplet(effets)) {
     const etat = await etatPourEcrans();
@@ -136,7 +148,7 @@ async function informerEcrans(effets) {
     return;
   }
 
-  // Sinon, seulement la jauge si sa valeur affichée a changé (action ou inactivité)
+  // Sinon, seulement la jauge si sa valeur affichée a changé (action, inactivité, notifications)
   if (partie) {
     const message = messagesEcran.messageJauge(partie.jauge, derniereJaugeEcran);
     if (message) {
@@ -159,9 +171,12 @@ async function etatPourEcrans() {
       fragmentsDb.fragmentsDeSession(sessionEcranId),
     ]);
   }
-  const jauge = partie && sessionId === sessionEcranId ? partie.jauge : undefined;
+  const enCours = partie && sessionId === sessionEcranId;
+  const jauge = enCours ? partie.jauge : undefined;
+  // La file de notifications n'a de sens que pendant l'Acte 1 de la partie en cours
+  const notifications = enCours && partie.acteCourant === 1 ? fileNotifications : null;
   return messagesEcran.construireEtat({
-    session: ligneSession, enigmes, fragments, postes, jauge, maintenantMs: Date.now(),
+    session: ligneSession, enigmes, fragments, postes, jauge, notifications, maintenantMs: Date.now(),
   });
 }
 
@@ -185,7 +200,23 @@ async function appliquerEffet(effet) {
 
   switch (effet.type) {
     case 'led':
+      ledsVoulues[`acte${effet.acte}/${effet.numero}`] = effet.valeur;
       actionneurs.publierLed(clientMqtt, effet.acte, effet.numero, effet.valeur);
+      break;
+
+    case 'eclat': {
+      // Bref éclat : la LED s'éteint, puis reprend l'état voulu à ce moment-là
+      // (si l'énigme s'est terminée entre-temps, elle reste éteinte)
+      const cle = `acte${effet.acte}/${effet.numero}`;
+      actionneurs.publierLed(clientMqtt, effet.acte, effet.numero, 'off');
+      setTimeout(() => {
+        actionneurs.publierLed(clientMqtt, effet.acte, effet.numero, ledsVoulues[cle] || 'off');
+      }, DUREE_ECLAT_MS);
+      break;
+    }
+
+    case 'notifications':
+      // Rien côté MQTT ni base : la file est envoyée aux écrans (informerEcrans)
       break;
 
     case 'jauge': {
@@ -196,7 +227,10 @@ async function appliquerEffet(effet) {
         actionneurs.publierBargraph(clientMqtt, niveau);
       }
       // En base, au départ et sur une action des joueurs, mais pas à chaque seconde d'inactivité
-      if (effet.cause !== 'inactivite') await sessionsDb.majJauge(id, Math.round(effet.valeur));
+      // (ni à chaque notification en attente : ces deux causes reviennent toutes les quelques secondes)
+      if (effet.cause !== 'inactivite' && effet.cause !== 'pollution') {
+        await sessionsDb.majJauge(id, Math.round(effet.valeur));
+      }
       break;
     }
 

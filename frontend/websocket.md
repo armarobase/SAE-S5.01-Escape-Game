@@ -80,6 +80,26 @@ Quand le monstre brouille un fragment à l'Acte 4, le backend renvoie un `etat` 
 
 Seuls les postes qui changent sont à indiquer.
 
+### `notifications` : file de notifications de l'Acte 1 (proposition, à valider par Adam)
+
+> Proposition ajoutée le 27/11 avec la nouvelle énigme « Notifications push ». Le backend l'envoie déjà ; le format reste ouvert à la discussion.
+
+```json
+{ "type": "notifications", "file": ["promo_soldes", "alerte_securite_serveur"], "triees": 3, "total": 10 }
+```
+
+| Champ | Description |
+|---|---|
+| `file` | Identifiants des notifications en attente, dans l'ordre d'arrivée. **La première est celle que les joueurs trient** avec les boutons du poste (bouton 1 = garder, bouton 2 = supprimer). |
+| `triees` | Nombre de notifications déjà triées. |
+| `total` | Nombre de notifications à trier dans l'énigme. |
+
+Envoyé à chaque changement de la file : arrivée d'une notification (toutes les 4 s environ), tri par les joueurs, fin de l'énigme (`file` vide, `triees` égal à `total`).
+
+Comme pour les documents, le backend n'envoie que les **identifiants** : le texte de chaque notification (application, expéditeur, message court, lisible de loin) est à écrire dans le frontend. Identifiants actuels, dans `backend/src/game/config.js` (`acte1.NOTIFICATIONS`, liste à valider avec Yassine et Ali) : `promo_soldes`, `alerte_securite_serveur`, `reseau_social_like`, `jeu_mobile_bonus`, `messagerie_equipe_panne`, `newsletter_inconnue`, `video_suggeree`, `alerte_temperature_salle`, `reseau_social_story`, `demande_validation_responsable`.
+
+L'instantané `etat` contient aussi un champ `notifications` (mêmes champs, sans `type`) pendant l'Acte 1, ou `null` le reste du temps : un écran rechargé en pleine énigme retrouve la file.
+
 ## Documents disponibles
 
 | `id` | Type | Acte | Fragment |

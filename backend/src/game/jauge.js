@@ -26,9 +26,10 @@ function appliquerInactivite(jauge, secondesSansAction) {
 // Jauge après une seconde de jeu, appelée chaque seconde par le timer de la session.
 // `secondesSansAction` : temps écoulé depuis la dernière action utile des joueurs.
 // La jauge ne monte qu'une fois le délai de grâce dépassé.
-function appliquerSeconde(jauge, secondesSansAction) {
+// `facteur` : réduit ou augmente la montée pour un acte donné (1 par défaut, voir config.js)
+function appliquerSeconde(jauge, secondesSansAction, facteur = 1) {
   if (secondesSansAction <= DELAI_INACTIVITE_S) return borner(jauge);
-  return borner(jauge + MONTEE_INACTIVITE_PAR_S);
+  return borner(jauge + MONTEE_INACTIVITE_PAR_S * facteur);
 }
 
 // Jauge après une action qui coupe une source de surconsommation
