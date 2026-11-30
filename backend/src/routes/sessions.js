@@ -16,7 +16,7 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ erreur: 'dureeLimiteS doit être un entier positif (secondes)' });
   }
   try {
-    // Durée passée explicitement : la base met 1800 s (30 min) par défaut, le GDD prévoit 40 min
+    // Durée passée explicitement : la base met 1800 s (30 min) par défaut, DUREE_PARTIE_S dans game/config.js
     const session = await sessions.creerSession({ dureeLimiteS: duree ?? configJeu.DUREE_PARTIE_S });
     await evenements.enregistrerEvenement({ sessionId: session.id, type: 'session_demarree' });
     // Lance le déroulement de la partie (timer, jauge, Acte 1)

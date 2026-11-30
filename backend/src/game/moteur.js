@@ -215,6 +215,21 @@ async function appliquerEffet(effet) {
       break;
     }
 
+    case 'lcd':
+      actionneurs.publierLcd(clientMqtt, effet.ligne1, effet.ligne2);
+      break;
+
+    case 'brouillage':
+      // Le monstre brouille des fragments : mémorisé en base (champ `brouille`), les écrans
+      // le lisent dans l'"etat" complet. Aucun fragment brouillé : l'appel remet tout à faux.
+      await fragmentsDb.brouillerFragments(id, effet.actes);
+      await evenementsDb.enregistrerEvenement({
+        sessionId: id, type: 'brouillage', message: `${effet.actes.length} fragment(s) brouillé(s)`,
+        donnees: { actes: effet.actes },
+      });
+      console.log(`[Jeu] Acte 4 : fragments brouillés (actes ${effet.actes.join(', ') || 'aucun'})`);
+      break;
+
     case 'notifications':
       // Rien côté MQTT ni base : la file est envoyée aux écrans (informerEcrans)
       break;

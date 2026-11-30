@@ -73,6 +73,13 @@ test('documents : une règle peut débloquer un document dès qu\'une énigme pr
   ]);
 });
 
+test("documents : acte4_alerte apparaît dès que l'énigme de l'Acte 4 n'est plus verrouillée", () => {
+  const avec = (etat) => messages.documentsDebloques([enigme('acte4_code', 4, etat)], []).map((d) => d.id);
+  assert.deepEqual(avec('verrouillee'), []);
+  assert.deepEqual(avec('active'), ['acte4_alerte']);
+  assert.deepEqual(avec('resolue'), ['acte4_alerte']);
+});
+
 test('documents : un fragment brouillé est signalé', () => {
   const documents = messages.documentsDebloques(ENIGMES_ACTE1_RESOLU, [{ ...FRAGMENTS[0], brouille: true }]);
   assert.equal(documents.find((d) => d.id === 'acte1_mail_dsi').brouille, true);

@@ -60,6 +60,10 @@ function documentsDebloques(enigmes, fragments, regles = configJeu.DOCUMENTS) {
 }
 
 function estDebloque(condition, enigmes) {
+  // Dès que l'énigme n'est plus verrouillée (active ou résolue)
+  if (condition.enigmeDebloquee) {
+    return enigmes.some((e) => e.code === condition.enigmeDebloquee && e.etat !== 'verrouillee');
+  }
   if (condition.enigmeResolue) {
     return enigmes.some((e) => e.code === condition.enigmeResolue && e.etat === 'resolue');
   }
@@ -93,7 +97,8 @@ function messagePoste(acte, statut) {
 
 // Effets de la session qui changent la structure de la partie : il faut renvoyer un "etat" complet
 // 'erreur' : le nombre d'erreurs fait partie de l'état envoyé aux écrans
-const EFFETS_STRUCTURELS = ['etat_jeu', 'enigme', 'fragment', 'erreur', 'fin'];
+// 'brouillage' : l'Acte 4 brouille des fragments (champ `brouille` des documents)
+const EFFETS_STRUCTURELS = ['etat_jeu', 'enigme', 'fragment', 'erreur', 'brouillage', 'fin'];
 
 function demandeEtatComplet(effets) {
   return effets.some((effet) => EFFETS_STRUCTURELS.includes(effet.type));

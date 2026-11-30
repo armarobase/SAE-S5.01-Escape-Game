@@ -8,9 +8,9 @@ module.exports = {
   DUREE_PARTIE_S: 25 * 60,
 
   // Dernier acte jouable : sa résolution donne la victoire.
-  // 3 tant que l'Acte 4 n'existe pas (Acte 1 + Acte 2 + Acte 3) ; passera à 4 avec lui.
+  // 4 : la partie complète se termine par la saisie du code final (Acte 4).
   // Remettre 2 pour rejouer la démo du jalon Prototype (victoire à la fin de l'Acte 2).
-  DERNIER_ACTE: 3,
+  DERNIER_ACTE: 4,
 
   jauge: {
     MIN: 0,
@@ -26,6 +26,18 @@ module.exports = {
     BAISSE_PAR_ACTION: 5,
     // Pénalité pour une erreur (mauvais code, mauvais câble...)
     HAUSSE_PAR_ERREUR: 3,
+  },
+
+  // Score d'une victoire (0 en cas de défaite), sur 1000 points au maximum :
+  //   base + bonus de temps (proportionnel au temps restant) + bonus de jauge (proportionnel à
+  //   la place laissée au monstre) - pénalité par erreur, sans descendre sous 0.
+  // Formule proportionnelle à la durée de la partie : elle reste juste si la durée change.
+  // Provisoire, à valider avec Yassine (game design).
+  score: {
+    BASE_VICTOIRE: 200,
+    BONUS_TEMPS_MAX: 500,
+    BONUS_JAUGE_MAX: 300,
+    PENALITE_ERREUR: 40,
   },
 
   acte1: {
@@ -106,6 +118,9 @@ module.exports = {
     ORDRE_FRAGMENT: 3,
   },
 
+  // Acte 4 : pas de réglage propre. Le code attendu est l'assemblage des fragments des actes 1 à 3
+  // (FRAGMENT et ORDRE_FRAGMENT ci-dessus), et le brouillage dépend de la jauge (game/jauge.js).
+
   // Documents narratifs (logs, mails) affichés sur l'écran de jeu (contrat frontend/websocket.md).
   // Le texte est écrit dans le frontend ; ici, on décide seulement QUAND chaque document est débloqué.
   // C'est une décision de game design, provisoire (à valider avec Adam) :
@@ -119,6 +134,7 @@ module.exports = {
     { id: 'acte2_mail_marketing', debloqueQuand: { acteResolu: 2 } },
     { id: 'acte3_mail_reseau', debloqueQuand: { acteResolu: 3 }, fragmentActe: 3 },
     { id: 'acte3_log_ports', debloqueQuand: { acteResolu: 3 } },
-    // acte4_alerte : moment du déblocage à décider avec l'Acte 4
+    // Dès que l'Acte 4 commence (proposition, à valider avec Yassine, Ali et Adam)
+    { id: 'acte4_alerte', debloqueQuand: { enigmeDebloquee: 'acte4_code' } },
   ],
 };

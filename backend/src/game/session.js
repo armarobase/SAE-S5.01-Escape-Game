@@ -8,11 +8,12 @@ const jauge = require('./jauge');
 const acte1 = require('./actes/acte1');
 const acte2 = require('./actes/acte2');
 const acte3 = require('./actes/acte3');
+const acte4 = require('./actes/acte4');
 
-// Actes disponibles. L'Acte 4 sera ajouté ici quand il existera.
+// Actes disponibles.
 // Le dernier acte jouable est réglé dans config.js (DERNIER_ACTE).
 // Un acte fournit demarrer() et traiterMessage(), et facultativement tick(etat) s'il dépend du temps.
-const ACTES = { 1: acte1, 2: acte2, 3: acte3 };
+const ACTES = { 1: acte1, 2: acte2, 3: acte3, 4: acte4 };
 
 // Effets renvoyés par la session :
 //   { type: 'etat_jeu', statut, acte }        statut ou acte courant modifié (topic datamonstre/jeu/etat)
@@ -20,6 +21,8 @@ const ACTES = { 1: acte1, 2: acte2, 3: acte3 };
 //                                             'inactivite' (chaque seconde), 'pollution' (notifications
 //                                             en attente, Acte 1), 'action' (joueurs) ou 'erreur'
 //   { type: 'notifications', acte, file, triees, total }   file de notifications de l'Acte 1 (écran)
+//   { type: 'lcd', acte, ligne1, ligne2 }     message du LCD de l'Acte 4 (texte sans accents, 16 caractères max)
+//   { type: 'brouillage', acte, actes }       Acte 4 : fragments brouillés par le monstre (numéros d'actes)
 //   { type: 'eclat', acte, numero }           bref éclat d'une LED (retour au joueur après un appui)
 //   { type: 'erreur', acte, raison }          erreur des joueurs (jauge en hausse), à compter et journaliser
 //   { type: 'led', acte, numero, valeur }     LED d'un poste à allumer ou éteindre
@@ -150,7 +153,7 @@ function appliquerEffetsActe(partie, numero, effetsActe, effets) {
 
 function passerActeSuivant(partie, effets) {
   // La résolution du dernier acte jouable donne la victoire
-  // (à terme l'Acte 4 : code final saisi)
+  // (Acte 4 : code final saisi)
   if (partie.acteCourant >= config.DERNIER_ACTE) {
     terminer(partie, 'victoire', `acte ${partie.acteCourant} résolu (dernier acte)`, effets);
     return;
@@ -165,7 +168,8 @@ function entrerDansActe(partie, numero, effets) {
   const moduleActe = ACTES[numero];
   if (!moduleActe) return; // acte pas encore implémenté : ses messages seront ignorés
 
-  const debut = moduleActe.demarrer();
+  // La jauge à l'arrivée sert à l'Acte 4 (fragments brouillés) ; les autres actes l'ignorent
+  const debut = moduleActe.demarrer(partie.jauge);
   partie.etatActe = debut.etat;
   appliquerEffetsActe(partie, numero, debut.effets, effets);
 }

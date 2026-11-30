@@ -18,9 +18,14 @@ function publierBargraph(client, niveau) {
   publier(client, 'datamonstre/acte1/bargraph', niveau, 0);
 }
 
+// Message du LCD de l'Acte 4 : deux lignes de 16 caractères maximum, sans accents (QoS 1, retained)
+function publierLcd(client, ligne1, ligne2) {
+  publier(client, 'datamonstre/acte4/lcd', { ligne1, ligne2 }, 1);
+}
+
 // État du jeu : statut ("attente", "en_cours", "victoire", "defaite") et acte courant (QoS 1)
 function publierEtatJeu(client, statut, acte) {
   publier(client, 'datamonstre/jeu/etat', { statut, acte }, 1);
 }
 
-module.exports = { publierLed, publierBargraph, publierEtatJeu };
+module.exports = { publierLed, publierBargraph, publierLcd, publierEtatJeu };
