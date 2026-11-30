@@ -60,7 +60,7 @@ Tout fonctionne en réseau local, sans internet. Les contrats d'échange font r�
 | `game/actes/acte1.js` | Machine à états de l'Acte 1 (badge, notifications, écran, veille) |
 | `game/actes/acte2.js` | Machine à états de l'Acte 2 (capteur de présence) |
 | `game/actes/acte3.js` | Machine à états de l'Acte 3 (panneau de brassage : ports à débrancher, LED vertes et rouges) |
-| `game/actes/acte4.js` | Vide pour l'instant |
+| `game/actes/acte4.js` | Machine à états de l'Acte 4 (code final : validation, messages du LCD, fragments brouillés selon la jauge) |
 | `game/moteur.js` | Couche de liaison : timer, aiguillage des messages, application des effets |
 | `websocket/serveur.js` | Serveur WebSocket `/ws` : état à la connexion, diffusion aux écrans |
 | `websocket/messages.js` | Fabrication des messages du contrat WebSocket (fonctions pures) |
@@ -77,7 +77,7 @@ Autres dossiers du backend : `tests/` (tests unitaires `node:test`) et `scripts/
 | Route | Rôle |
 |---|---|
 | `GET /api/health` | Le serveur et la base répondent |
-| `POST /api/sessions` | Crée une partie (40 min) et la lance |
+| `POST /api/sessions` | Crée une partie (25 min) et la lance |
 | `GET /api/sessions` | Liste des parties |
 | `GET /api/sessions/en-cours` | Partie en cours (404 s'il n'y en a pas) |
 | `GET /api/sessions/:id` | Détail d'une partie : énigmes et fragments |

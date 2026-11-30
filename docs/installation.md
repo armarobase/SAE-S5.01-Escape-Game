@@ -105,7 +105,7 @@ cmd :
 curl -X POST http://localhost:3000/api/sessions
 ```
 
-La partie dure 40 minutes. Voir la partie en cours : `Invoke-RestMethod http://localhost:3000/api/sessions/en-cours`.
+La partie dure 25 minutes (`DUREE_PARTIE_S` dans `backend/src/game/config.js`). Voir la partie en cours : `Invoke-RestMethod http://localhost:3000/api/sessions/en-cours`.
 
 ### 5. Simulateur de capteurs
 
@@ -114,10 +114,11 @@ cd simulator
 npm start              # scénario complet de l'Acte 1
 npm start -- acte2     # Acte 2 (capteur de présence), une fois l'Acte 1 résolu
 npm start -- acte3     # Acte 3 (panneau de brassage), une fois l'Acte 2 résolu
+npm start -- acte4     # Acte 4 (saisie du code final), une fois l'Acte 3 résolu
 npm start -- invalide  # messages incorrects : le backend doit les refuser sans s'arrêter
 ```
 
-Pour l'Acte 2, le backend résout l'énigme quand la salle reste vide pendant `DELAI_ABSENCE_S` secondes (10 s, réglable dans `backend/src/game/config.js`) : le scénario se termine avant, la résolution apparaît ensuite. Pour l'Acte 3, le scénario simule une erreur (port 1 débranché puis rebranché, la jauge monte de 3 points), puis débranche les ports 2 à 4 : le backend résout l'énigme après `DELAI_CONFIRMATION_S` secondes (2 s) sans changement. Avec le réglage actuel (`DERNIER_ACTE: 3`), la fin de l'Acte 3 donne la victoire.
+Pour l'Acte 2, le backend résout l'énigme quand la salle reste vide pendant `DELAI_ABSENCE_S` secondes (10 s, réglable dans `backend/src/game/config.js`) : le scénario se termine avant, la résolution apparaît ensuite. Pour l'Acte 3, le scénario simule une erreur (port 1 débranché puis rebranché, la jauge monte de 3 points), puis débranche les ports 2 à 4 : le backend résout l'énigme après `DELAI_CONFIRMATION_S` secondes (2 s) sans changement. Pour l'Acte 4, le scénario envoie deux codes faux (la jauge monte de 3 points à chacun, le LCD affiche « Code refuse »), puis le bon code (`4271`, les fragments des trois actes dans l'ordre) : la partie se termine par la victoire. Avec le réglage actuel (`DERNIER_ACTE: 4`), la partie complète va de l'Acte 1 au code final.
 
 Voir les scores : `Invoke-RestMethod http://localhost:3000/api/scores`.
 

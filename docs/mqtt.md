@@ -159,15 +159,25 @@ Elles fonctionnent dans le code actuel. Les changer ne demande que de modifier l
 | Ports utiles (Acte 3) | port 1 seulement (les autres sont à débrancher) ; doit correspondre au plan de câblage du décor | `backend/src/game/config.js` (`acte3.PORTS_ACTIFS`) | Yassine, Ali (game design) |
 | Délai de confirmation (Acte 3) | 2 s de configuration stable avant de résoudre | `backend/src/game/config.js` (`acte3.DELAI_CONFIRMATION_S`) | Yassine, Ali (game design) |
 | Fragments du code | `"4"` (Acte 1), `"27"` (Acte 2), `"1"` (Acte 3), dans cet ordre : code `4271` | `backend/src/game/config.js` (`FRAGMENT`, `ORDRE_FRAGMENT`) | Yassine, Ali (game design) |
+| Code final (Acte 4) | assemblage des fragments des actes 1 à 3 (`4271`) ; le backend refuse tout autre code, de toute longueur | `backend/src/game/actes/acte4.js` (`codeAttendu`) | Yassine, Ali (game design), Bassirou (IoT) |
 | Règle du brouillage (Acte 4) | fragments brouillés selon la jauge à l'arrivée : 0 sous 25, 1 de 25 à 49, 2 de 50 à 74, 3 à partir de 75 | `backend/src/game/jauge.js` (`nbFragmentsBrouilles`) | Yassine, Ali (game design) |
 
 ### Décisions encore ouvertes
 
 | Point | Valeur proposée | Avec qui |
 |---|---|---|
-| Longueur du code final | 4 chiffres (la longueur des trois fragments réunis). À fixer aussi dans la carte, qui doit savoir combien de chiffres saisir | Yassine, Ali (game design), Bassirou (IoT) |
-| Nombre d'essais et pénalité en cas de code faux | essais illimités ; chaque code faux compte comme une erreur (jauge +3, `HAUSSE_PAR_ERREUR`) et affiche `"Code refuse"` sur le LCD | Yassine, Ali (game design) |
-| Moment du document `acte4_alerte` | dès le début de l'Acte 4 | Yassine, Ali (game design), Adam (écran) |
+| Longueur du code final | 4 chiffres, déduite des fragments. Implémenté côté backend ; à fixer aussi dans la carte, qui doit savoir combien de chiffres saisir | Yassine, Ali (game design), Bassirou (IoT) |
+| Nombre d'essais et pénalité en cas de code faux | essais illimités ; chaque code faux compte comme une erreur (jauge +3, `HAUSSE_PAR_ERREUR`) et affiche `"Code refuse"` sur le LCD. Implémenté | Yassine, Ali (game design) |
+| Moment du document `acte4_alerte` | dès le début de l'Acte 4. Implémenté (`config.js`, `DOCUMENTS`) | Yassine, Ali (game design), Adam (écran) |
+
+Messages du LCD envoyés par le backend (texte sans accents, 16 caractères maximum par ligne), tous implémentés dans `backend/src/game/actes/acte4.js` :
+
+| Moment | Ligne 1 | Ligne 2 |
+|---|---|---|
+| Début de l'acte, aucun fragment brouillé | `Code d'arret` | `4 chiffres` |
+| Début de l'acte, fragments brouillés | `Code d'arret` | `1 brouille`, `2 brouilles` ou `3 brouilles` |
+| Code refusé | `Code refuse` | `Essayez encore` |
+| Code accepté (victoire) | `Code accepte` | `Monstre arrete` |
 
 ## Historique
 
@@ -178,3 +188,4 @@ Elles fonctionnent dans le code actuel. Les changer ne demande que de modifier l
 | 1.1 | 15/11/2026 | Compléments de l'Acte 3 par Ali : état de départ des ports, LED des ports, `PORTS_ACTIFS` |
 | 1.2 | 26/11/2026 | Compléments de l'Acte 4 : saisie du code au joystick, messages du LCD (sans accents, réponse à chaque code), postes en Ethernet, points à valider séparés entre valeurs implémentées et décisions ouvertes |
 | 1.3 | 27/11/2026 | Acte 1 : nouvelle énigme « Notifications push » (tri des notifications de l'écran avec les boutons 1 et 2, éclat des LED, LED témoin) ; proposition de clignotement du témoin selon le bargraph. En relecture |
+| 1.4 | 30/11/2026 | Acte 4 implémenté côté backend : messages exacts du LCD, code attendu déduit des fragments, points de la section 9 marqués implémentés |

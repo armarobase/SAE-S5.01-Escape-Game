@@ -1,5 +1,5 @@
 // Simulateur de capteurs : publie les messages du contrat MQTT comme le ferait une carte.
-// Utilisation : npm start (Acte 1), npm start -- acte2, npm start -- acte3 ou npm start -- invalide
+// Utilisation : npm start (Acte 1), npm start -- acte2, npm start -- acte3, npm start -- acte4 ou npm start -- invalide
 // Chaque acte ne se joue qu'une fois le précédent résolu : lancer les modes dans l'ordre.
 const mqtt = require('mqtt');
 const config = require('./config');

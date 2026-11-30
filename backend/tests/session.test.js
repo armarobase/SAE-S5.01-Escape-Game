@@ -206,7 +206,7 @@ test("l'Acte 2 résolu ouvre l'Acte 3 : LED vertes, énigme active, état du jeu
   assert.ok(leds.every((e) => e.acte === 3 && e.valeur === 'vert'));
 });
 
-test('Acte 3 : tri des ports puis confirmation donnent la victoire et le fragment 3', () => {
+test('Acte 3 : tri des ports puis confirmation donnent la victoire et le fragment 3', avecDernierActe(3, () => {
   const { partie } = session.demarrerPartie();
   jouerJusqueActe3(partie);
   partie.jauge = 50;
@@ -224,6 +224,91 @@ test('Acte 3 : tri des ports puis confirmation donnent la victoire et le fragmen
     { type: 'fragment', acte: 3, valeur: config.acte3.FRAGMENT, ordre: config.acte3.ORDRE_FRAGMENT },
   ]);
   assert.deepEqual(deType(effets, 'fin'), [{ type: 'fin', statut: 'victoire', raison: 'acte 3 résolu (dernier acte)' }]);
+}));
+
+// Jusqu'à la résolution de l'Acte 3 : l'Acte 4 commence
+function jouerJusqueActe4(partie) {
+  jouerJusqueActe3(partie);
+  envoyer(partie, PORTS_INUTILES.map((n) => [`datamonstre/acte3/port/${n}`, 'debranche']));
+  const effets = [];
+  for (let s = 0; s < DELAI_CONFIRMATION_S; s++) effets.push(...session.tick(partie));
+  return effets;
+}
+
+test("l'Acte 3 résolu ouvre l'Acte 4 : énigme active, LCD, brouillage, état du jeu", () => {
+  const { partie } = session.demarrerPartie();
+  partie.jauge = 0;
+  const effets = jouerJusqueActe4(partie);
+
+  assert.equal(partie.statut, 'en_cours');
+  assert.equal(partie.acteCourant, 4);
+  assert.deepEqual(deType(effets, 'etat_jeu'), [{ type: 'etat_jeu', statut: 'en_cours', acte: 4 }]);
+  assert.deepEqual(deType(effets, 'enigme').slice(-1), [
+    { type: 'enigme', acte: 4, code: 'acte4_code', etat: 'active' },
+  ]);
+  assert.deepEqual(deType(effets, 'lcd'), [
+    { type: 'lcd', acte: 4, ligne1: "Code d'arret", ligne2: '4 chiffres' },
+  ]);
+  // La jauge est à 0 : aucun fragment brouillé
+  assert.deepEqual(deType(effets, 'brouillage'), [{ type: 'brouillage', acte: 4, actes: [] }]);
+});
+
+test("l'Acte 4 brouille les fragments selon la jauge à l'arrivée dans l'acte", () => {
+  const { partie } = session.demarrerPartie();
+  jouerJusqueActe3(partie);
+  partie.jauge = 80; // les ports inutiles font baisser la jauge de 5 chacun : 65 à l'arrivée
+  const effets = envoyer(partie, PORTS_INUTILES.map((n) => [`datamonstre/acte3/port/${n}`, 'debranche']));
+  for (let s = 0; s < DELAI_CONFIRMATION_S; s++) effets.push(...session.tick(partie));
+
+  assert.equal(partie.acteCourant, 4);
+  // 65 : deux fragments brouillés, les plus récents (actes 2 et 3)
+  assert.deepEqual(deType(effets, 'brouillage'), [{ type: 'brouillage', acte: 4, actes: [2, 3] }]);
+  assert.deepEqual(deType(effets, 'lcd').map((e) => e.ligne2), ['2 brouilles']);
+});
+
+test('Acte 4 : le bon code donne la victoire, sans fragment supplémentaire', () => {
+  const { partie } = session.demarrerPartie();
+  jouerJusqueActe4(partie);
+  const effets = session.traiterMessage(partie, 'datamonstre/acte4/code', '4271');
+
+  assert.equal(partie.statut, 'victoire');
+  assert.deepEqual(partie.fragments.map((f) => f.acte), [1, 2, 3]);
+  assert.deepEqual(deType(effets, 'enigme'), [{ type: 'enigme', acte: 4, code: 'acte4_code', etat: 'resolue' }]);
+  assert.deepEqual(deType(effets, 'lcd'), [{ type: 'lcd', acte: 4, ligne1: 'Code accepte', ligne2: 'Monstre arrete' }]);
+  assert.deepEqual(deType(effets, 'fin'), [{ type: 'fin', statut: 'victoire', raison: 'acte 4 résolu (dernier acte)' }]);
+  assert.deepEqual(deType(effets, 'fragment'), []);
+  // Le message de victoire est le dernier à partir : l'écran reçoit l'état final
+  assert.deepEqual(effets.slice(-2).map((e) => e.type), ['fin', 'etat_jeu']);
+});
+
+test("Acte 4 : un code faux fait monter la jauge, est compté, et n'arrête pas la partie", () => {
+  const { partie } = session.demarrerPartie();
+  jouerJusqueActe4(partie);
+  partie.jauge = 40;
+  partie.secondesSansAction = 9;
+
+  const effets = session.traiterMessage(partie, 'datamonstre/acte4/code', '1234');
+  assert.equal(partie.statut, 'en_cours');
+  assert.equal(partie.jauge, 40 + config.jauge.HAUSSE_PAR_ERREUR);
+  assert.equal(partie.secondesSansAction, 9);
+  assert.deepEqual(deType(effets, 'erreur').map((e) => e.acte), [4]);
+  assert.deepEqual(deType(effets, 'lcd'), [{ type: 'lcd', acte: 4, ligne1: 'Code refuse', ligne2: 'Essayez encore' }]);
+
+  // Les essais sont illimités : le bon code passe ensuite
+  session.traiterMessage(partie, 'datamonstre/acte4/code', '9999');
+  session.traiterMessage(partie, 'datamonstre/acte4/code', '4271');
+  assert.equal(partie.statut, 'victoire');
+});
+
+test("à l'Acte 4, la jauge pleine donne la défaite", () => {
+  const { partie } = session.demarrerPartie();
+  jouerJusqueActe4(partie);
+  partie.jauge = 99.9;
+  partie.secondesSansAction = 1000;
+
+  const effets = session.tick(partie);
+  assert.equal(partie.statut, 'defaite');
+  assert.deepEqual(deType(effets, 'fin').map((e) => e.raison), ['jauge pleine']);
 });
 
 test("Acte 3 : une erreur fait monter la jauge, est comptée, et ne remet pas l'inactivité à zéro", () => {
@@ -284,8 +369,8 @@ test('après la victoire, le temps s\'arrête et les messages sont ignorés', av
   assert.deepEqual(effets.map((e) => e.type), ['ignore']);
 }));
 
-test("la valeur par défaut est DERNIER_ACTE = 3 (Actes 1 à 3, en attendant l'Acte 4)", () => {
-  assert.equal(config.DERNIER_ACTE, 3);
+test("la valeur par défaut est DERNIER_ACTE = 4 (la partie se termine par le code final)", () => {
+  assert.equal(config.DERNIER_ACTE, 4);
 });
 
 test('un message d\'un acte qui n\'est pas en cours est ignoré', () => {

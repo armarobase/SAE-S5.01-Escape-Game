@@ -10,6 +10,7 @@ const BADGE_TEST = '04A1B2C3';
 // Liste des notifications et rôle des boutons : lus dans la configuration du backend, pour que
 // le simulateur trie toujours correctement même si l'équipe change la liste
 const { acte1: reglagesActe1 } = require('../../backend/src/game/config');
+const { codeAttendu } = require('../../backend/src/game/actes/acte4');
 
 // Acte 1 : alerte surcharge (tutoriel)
 const acte1 = [
@@ -62,6 +63,16 @@ const acte3 = [
   { libelle: 'Port 4 débranché (sauvegarde en double)', topic: 'datamonstre/acte3/port/4', valeur: 'debranche', qos: 1 },
 ];
 
+// Acte 4 : le code d'arrêt. Le joueur saisit le code au joystick, la carte envoie le code complet
+// en une fois. Le code juste est lu dans la configuration du backend (fragments des actes 1 à 3,
+// dans l'ordre). Deux codes faux d'abord : la jauge monte à chacun (+3) et le LCD affiche
+// "Code refuse" ; le dernier code désactive le monstre (victoire, DERNIER_ACTE: 4).
+const acte4 = [
+  { libelle: 'Code faux (fragments dans le désordre)', topic: 'datamonstre/acte4/code', valeur: [...codeAttendu()].reverse().join(''), qos: 1 },
+  { libelle: 'Code faux (0000)', topic: 'datamonstre/acte4/code', valeur: '0'.repeat(codeAttendu().length), qos: 1 },
+  { libelle: 'Bon code : le monstre est désactivé', topic: 'datamonstre/acte4/code', valeur: codeAttendu(), qos: 1 },
+];
+
 // Messages incorrects : le backend doit les ignorer sans planter
 const invalide = [
   { libelle: 'JSON illisible', topic: 'datamonstre/acte1/bouton/1', brut: '{valeur: appui', qos: 1 },
@@ -72,4 +83,4 @@ const invalide = [
   { libelle: 'Message valide (appui bouton 1)', topic: 'datamonstre/acte1/bouton/1', valeur: 'appui', qos: 1 },
 ];
 
-module.exports = { acte1, acte2, acte3, invalide };
+module.exports = { acte1, acte2, acte3, acte4, invalide };
