@@ -131,3 +131,77 @@ Rôles : base de données, architecture, game design, backend, IoT
 
 ### Temps passé
 - 6h
+
+## Semaine du 16/11/2026 au 22/11/2026
+
+### Réalisé cette semaine
+- Aucun développement cette semaine : je n'ai pas pu consacrer de temps au projet
+- Pendant ce temps, l'équipe a continué d'avancer (je l'ai constaté en reprenant `main`) :
+  - Bassirou : câblage réel du poste de l'Acte 1 sur le Connector Carrier, LED déplacées sur d'autres connecteurs
+  - Sékou-Oumar : image Docker du backend et `docker compose` complet, guide de test du matériel avec le backend
+- Ma branche `feature/acte3-brassage` (Acte 3) avait été fusionnée dans `main` le 15/11 (PR #22)
+
+### Difficultés rencontrées
+- Troisième semaine sur quatre sans contribution au code (la dernière était celle du 09/11 au 15/11) : mon retard sur le reste de l'équipe se creuse
+- Les points que je m'étais fixés n'ont pas été traités : validation des valeurs de l'Acte 3 avec Yassine, test du poste de l'Acte 3 avec Bassirou, vérification de Docker. Docker n'étant toujours pas installé sur mon poste, cette vérification dépend d'un test fait par un autre membre de l'équipe ou d'une installation de ma part
+
+### Objectifs pour la semaine prochaine
+- Faire un `git pull` et relire ce qui a changé sur `main` avant de reprendre
+- Traiter l'Acte 4 (saisie du code final), seul acte encore vide dans le backend
+- Prévenir l'équipe de ma disponibilité réelle pour qu'elle puisse se répartir le reste
+
+### Temps passé
+- 0h
+
+## Semaine du 23/11/2026 au 29/11/2026
+
+### Réalisé cette semaine
+- Aucun développement cette semaine non plus
+- Lecture de l'avancement de l'équipe, pour me remettre à niveau avant de reprendre :
+  - Sékou-Oumar : contrat MQTT v1.2 qui décrit l'Acte 4 (joystick, écran LCD, messages à afficher), et énigme de tri des notifications de l'Acte 1, avec une partie ramenée à 25 minutes
+  - Bassirou : programme du poste de l'Acte 2 (capteur de présence PIR)
+- Cette lecture m'a permis de préparer le travail de la semaine suivante : le contrat MQTT de l'Acte 4 est déjà écrit, il reste à l'implémenter dans le backend
+
+### Difficultés rencontrées
+- Deux semaines de suite sans avancer (16/11 au 29/11) : l'Acte 4, qui conclut le jeu, n'existait toujours pas dans le backend à la fin de la semaine, alors que les Actes 1 à 3 sont jouables
+- La durée de la partie a changé (40 minutes dans le GDD, 25 minutes proposées le 27/11) : ma formule de score datait de l'ancienne durée et n'avait pas été revue
+
+### Objectifs pour la semaine prochaine
+- Écrire l'Acte 4 dans le backend en suivant le contrat MQTT v1.2 : validation du code, messages du LCD, fragments brouillés selon la jauge
+- Reprendre la formule du score pour qu'elle tienne compte de la nouvelle durée de la partie
+- Mettre à jour la documentation et le simulateur en même temps que le code
+
+### Temps passé
+- 0h
+
+## Semaine du 30/11/2026 au 06/12/2026
+
+### Réalisé cette semaine
+- Acte 4 « Code d'autorisation » (énigme « Assemblage et saisie du code final »), `backend/src/game/actes/acte4.js`, qui était un fichier vide :
+  - le code attendu est l'assemblage des fragments des Actes 1 à 3, lus dans `game/config.js` et rangés selon leur ordre d'assemblage (`4271` aujourd'hui) : si un fragment ou son ordre change, le code attendu suit sans autre modification
+  - un code faux est une erreur : la jauge monte de 3 points, l'erreur est comptée et inscrite au journal, et le LCD affiche « Code refuse » ; les essais sont illimités. Un code de mauvaise longueur est refusé de la même façon
+  - le bon code résout l'énigme et donne la victoire : le LCD affiche « Code accepte »
+  - à l'arrivée dans l'acte, le monstre brouille des fragments selon la jauge (aucun sous 25 %, puis 1, 2 et 3 par tranche de 25 points), en commençant par les plus récents ; le brouillage est enregistré en base et envoyé aux écrans, et le LCD l'annonce (« 2 brouilles »)
+  - les messages du LCD sont limités à 16 caractères et sans accents, comme l'exige le contrat MQTT : le backend les nettoie, la carte n'a rien à faire
+  - le document `acte4_alerte` est débloqué dès le début de l'Acte 4
+- Intégration : nouveaux effets `lcd` et `brouillage` dans la session, le moteur et `mqtt/actionneurs.js` ; `DERNIER_ACTE` passe de 3 à 4, la partie se termine désormais par la saisie du bon code
+- Score : l'ancienne formule (1000 − temps − 50 × erreurs − 2 × jauge) donnait 0 point pour une victoire à 17 minutes avec une partie de 25 minutes. Le score est maintenant sur 1000 points et proportionnel à la durée : 200 de base, jusqu'à 500 selon le temps restant, jusqu'à 300 selon la place laissée dans la jauge, moins 40 par erreur ; les valeurs sont réglables dans `game/config.js`
+- Tests : 13 tests de l'acte, tests de session pour le parcours complet (Acte 3 puis Acte 4 jusqu'à la victoire, brouillage selon la jauge, code faux, défaite par jauge pleine), 8 tests du score, test du document `acte4_alerte` ; 131 tests passent
+- Simulateur : nouveau mode `acte4` (deux codes faux, puis le bon code lu dans la configuration du backend)
+- Documentation : contrat MQTT passé en v1.4 (tableau des messages du LCD, points de la section 9 marqués comme implémentés), installation, guide d'équipe, architecture, démo du Prototype
+- Travail livré sur la branche `feature/acte4-code`, pull request #28 relue par Sékou-Oumar puis fusionnée dans `main`
+
+### Difficultés rencontrées
+- Le moteur (écritures en base du brouillage) n'a pas été testé sur un vrai PostgreSQL : la logique de l'acte est couverte par les tests, mais pas son enregistrement en base
+- Le programme du poste de l'Acte 4 (`iot/acte4/acte4.ino`, joystick et LCD) n'est pas écrit : il relève de l'IoT et dépend du câblage, qui n'est pas fixé. Le backend est prêt à recevoir le code
+- Les valeurs de game design de l'Acte 4 sont provisoires : la formule du score, la règle du brouillage et le moment du document `acte4_alerte` sont à valider avec Yassine
+- Docker n'est toujours pas installé sur mon poste : le démarrage complet reste à vérifier
+
+### Objectifs pour la semaine prochaine
+- Valider avec Yassine la formule du score, la règle du brouillage et le moment d'`acte4_alerte`
+- Se mettre d'accord avec Bassirou sur le programme du poste de l'Acte 4 (nombre de chiffres à saisir, manière de choisir et de valider au joystick)
+- Faire jouer une partie complète, de l'Acte 1 au code final, avec le simulateur, puis avec les vrais postes dès qu'ils sont prêts
+- Vérifier le démarrage complet avec Docker (toujours à faire)
+
+### Temps passé
+- 4h
