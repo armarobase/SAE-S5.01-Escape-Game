@@ -85,6 +85,8 @@ Autres dossiers du backend : `tests/` (tests unitaires `node:test`) et `scripts/
 | `POST /api/sessions/:id/terminer` | Termine une partie à la main (`{"statut":"victoire"}` ou `"defaite"`) |
 | `GET /api/scores` | Scores |
 
+Score d'une victoire (0 en cas de défaite), sur 1000 points au maximum : 200 de base, jusqu'à 500 selon le temps restant, jusqu'à 300 selon la place laissée dans la jauge, moins 40 par erreur (`score` dans `backend/src/game/config.js`, formule provisoire dans `backend/src/db/scores.js`).
+
 ## Organisation du dépôt
 
 | Dossier | Contenu |

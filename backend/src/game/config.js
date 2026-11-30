@@ -28,6 +28,18 @@ module.exports = {
     HAUSSE_PAR_ERREUR: 3,
   },
 
+  // Score d'une victoire (0 en cas de défaite), sur 1000 points au maximum :
+  //   base + bonus de temps (proportionnel au temps restant) + bonus de jauge (proportionnel à
+  //   la place laissée au monstre) - pénalité par erreur, sans descendre sous 0.
+  // Formule proportionnelle à la durée de la partie : elle reste juste si la durée change.
+  // Provisoire, à valider avec Yassine (game design).
+  score: {
+    BASE_VICTOIRE: 200,
+    BONUS_TEMPS_MAX: 500,
+    BONUS_JAUGE_MAX: 300,
+    PENALITE_ERREUR: 40,
+  },
+
   acte1: {
     // Nombre de boutons et de notifications (docs/mqtt.md section 9).
     // Doit rester identique aux boutons déclarés dans database/migrations/002_capteurs.sql :
